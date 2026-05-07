@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#185FA5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="客户拜访">
+    <meta name="description" content="客户拜访管理工具 - 客户画像管理 + 智能路线规划">
+    
+    <title>客户拜访管理</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Icons -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%23185FA5' width='180' height='180' rx='40'/><text x='90' y='120' font-size='100' text-anchor='middle' fill='white'>📋</text></svg>">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        :root {
+            --primary: #185FA5;
+            --primary-dark: #0C447C;
+            --primary-light: #E6F1FB;
+            --secondary: #0F6E56;
+            --secondary-light: #E1F5EE;
+            --bg: #F5F4F0;
+            --white: #FFFFFF;
+            --text: #333333;
+            --text-light: #666666;
+            --text-muted: #999999;
+            --border: #E0E0E0;
+            --danger: #E53935;
+            --success: #43A047;
+            --warning: #FB8C00;
+        }
+        
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        
+        /* App容器 */
+        .app {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        
+        /* 头部 */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 16px 20px;
+            flex-shrink: 0;
+        }
+        
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .header h1 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .header-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+        
+        .header-stats {
+            display: flex;
+            gap: 16px;
+            font-size: 13px;
+            opacity: 0.9;
+        }
+        
+        /* 内容区 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 16px;
+            padding-bottom: 80px;
+        }
+        
+        /* 统计卡片 */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        
+        .stat-card {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 12px 8px;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        
+        .stat-num {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .stat-num.green { color: var(--success); }
+        .stat-num.orange { color: var(--warning); }
+        .stat-num.red { color: var(--danger); }
+        
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        
+        /* 卡片 */
+        .card {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        
+        .card-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text);
+        }
+        
+        /* 搜索框 */
+        .search-box {
+            position: relative;
+            margin-bottom: 14px;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 12px 14px 12px 40px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 14px;
+            background: var(--bg);
+        }
+        
+        .search-box::before {
+            content: "🔍";
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 14px;
+        }
+        
+        /* 客户列表 */
+        .customer-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .customer-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 14px;
+            background: var(--bg);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .customer-item:active {
+            background: var(--primary-light);
+        }
+        
+        .customer-item.selected {
+            background: var(--primary-light);
+            border: 1px solid var(--primary);
+        }
+        
+        .customer-avatar {
+            width: 44px;
+            height: 44px;
+            background: var(--primary);
+            color: white;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        
+        .customer-info {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .customer-name {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .customer-meta {
+            font-size: 12px;
+            color: var(--text-light);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .customer-meta span {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+        
+        /* 标签 */
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        
+        .tag-a { background: #FFEBEE; color: var(--danger); }
+        .tag-b { background: #FFF3E0; color: var(--warning); }
+        .tag-c { background: var(--primary-light); color: var(--primary); }
+        
+        /* 复选框 */
+        .checkbox {
+            width: 22px;
+            height: 22px;
+            border: 2px solid var(--border);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+        
+        .checkbox.checked {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+        
+        .checkbox.checked::after {
+            content: "✓";
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        /* 底部导航 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--white);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0;
+            padding-bottom: max(8px, env(safe-area-inset-bottom));
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            z-index: 100;
+        }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 6px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-muted);
+            font-size: 11px;
+        }
+        
+        .nav-item.active {
+            color: var(--primary);
+            background: var(--primary-light);
+        }
+        
+        .nav-icon {
+            font-size: 22px;
+        }
+        
+        /* 浮动操作按钮 */
+        .fab {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            box-shadow: 0 4px 12px rgba(24, 95, 165, 0.4);
+            cursor: pointer;
+            z-index: 99;
+            transition: all 0.2s;
+        }
+        
+        .fab:active {
+            transform: scale(0.95);
+        }
+        
+        /* 模态框 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 200;
+        }
+        
+        .modal-overlay.show {
+            display: flex;
+        }
+        
+        .modal {
+            background: var(--white);
+            border-radius: 20px 20px 0 0;
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .modal-handle {
+            width: 40px;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            margin: 12px auto;
+        }
+        
+        .modal-header {
+            padding: 0 20px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-title {
+            font-size: 17px;
+            font-weight: 600;
+        }
+        
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        
+        .modal-body {
+            padding: 20px;
+        }
+        
+        .modal-footer {
+            padding: 16px 20px;
+            padding-bottom: max(16px, env(safe-area-inset-bottom));
+            display: flex;
+            gap: 12px;
+        }
+        
+        /* 表单 */
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 13px;
+            color: var(--text-light);
+            margin-bottom: 6px;
+        }
+        
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 14px;
+            background: var(--white);
+        }
+        
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        
+        /* 按钮 */
+        .btn {
+            flex: 1;
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn:active {
+            transform: scale(0.98);
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: var(--secondary);
+            color: white;
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+        
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+        
+        /* 路线规划面板 */
+        .route-panel {
+            display: none;
+        }
+        
+        .route-panel.active {
+            display: block;
+        }
+        
+        .customer-panel.active {
+            display: block;
+        }
+        
+        /* 路线卡片 */
+        .route-card {
+            background: linear-gradient(135deg, var(--secondary-light) 0%, #C8E6C9 100%);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 14px;
+        }
+        
+        .route-card-header {
+            font-size: 13px;
+            color: var(--secondary);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .route-card input {
+            width: 100%;
+            padding: 12px 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+        
+        /* 路线结果 */
+        .route-result {
+            margin-top: 16px;
+        }
+        
+        .route-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 14px;
+            background: var(--white);
+            border-radius: 12px;
+            margin-bottom: 10px;
+        }
+        
+        .route-num {
+            width: 28px;
+            height: 28px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+        
+        .route-num.start { background: var(--danger); }
+        .route-num.end { background: var(--success); }
+        
+        .route-info {
+            flex: 1;
+        }
+        
+        .route-name {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .route-address {
+            font-size: 12px;
+            color: var(--text-light);
+        }
+        
+        .route-nav-btn {
+            padding: 8px 14px;
+            background: var(--primary);
+            color: white;
+            border-radius: 8px;
+            font-size: 12px;
+            text-decoration: none;
+        }
+        
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+        
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+        
+        /* 添加到主屏幕提示 */
+        .install-banner {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: var(--primary);
+            color: white;
+            padding: 12px 16px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 300;
+        }
+        
+        .install-banner.show {
+            display: flex;
+        }
+        
+        .install-btn {
+            background: white;
+            color: var(--primary);
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        /* 操作菜单 */
+        .action-btns {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .action-btn {
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            background: var(--bg);
+            color: var(--text);
+            border: none;
+            cursor: pointer;
+        }
+        
+        .action-btn.delete {
+            color: var(--danger);
+        }
+        
+        /* 桌面端优化 */
+        @media (min-width: 768px) {
+            .app {
+                max-width: 480px;
+                border-left: 1px solid var(--border);
+                border-right: 1px solid var(--border);
+            }
+            
+            .fab {
+                right: calc(50% - 240px + 20px);
+            }
+        }
+        
+        /* 隐藏桌面端的元素 */
+        @media (min-width: 768px) {
+            .mobile-only {
+                display: none;
+            }
+        }
+        
+        /* 打印样式 */
+        @media print {
+            .header, .bottom-nav, .fab, .action-btns {
+                display: none !important;
+            }
+            
+            .content {
+                padding-bottom: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 添加到主屏幕提示 -->
+    <div id="installBanner" class="install-banner">
+        <span>添加到主屏幕，随时使用</span>
+        <span class="install-btn" onclick="installApp()">安装</span>
+        <span onclick="hideInstallBanner()" style="margin-left: 10px; cursor: pointer;">✕</span>
+    </div>
+    
+    <div class="app">
+        <!-- 头部 -->
+        <div class="header">
+            <div class="header-top">
+                <h1>📋 客户拜访管理</h1>
+                <span class="header-badge" id="headerBadge">已选 0 家</span>
+            </div>
+            <div class="header-stats">
+                <span>共 <strong id="statTotal">0</strong> 家</span>
+                <span>A级 <strong id="statA">0</strong></span>
+                <span>B级 <strong id="statB">0</strong></span>
+                <span>C级 <strong id="statC">0</strong></span>
+            </div>
+        </div>
+        
+        <!-- 内容区 -->
+        <div class="content">
+            <!-- 客户管理面板 -->
+            <div id="customerPanel" class="customer-panel active">
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="搜索客户名称、地址..." oninput="filterCustomers()">
+                </div>
+                
+                <div id="customerList" class="customer-list">
+                </div>
+                
+                <div id="emptyState" class="empty-state" style="display: none;">
+                    <div class="empty-icon">📭</div>
+                    <p>暂无客户</p>
+                    <p style="font-size: 12px; margin-top: 8px;">点击下方 + 添加客户</p>
+                </div>
+            </div>
+            
+            <!-- 路线规划面板 -->
+            <div id="routePanel" class="route-panel">
+                <div class="route-card">
+                    <div class="route-card-header">
+                        🚩 出发地点
+                    </div>
+                    <input type="text" id="startPoint" placeholder="例如：深圳市南山区科技园">
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">📍 推荐拜访顺序</span>
+                    </div>
+                    
+                    <div id="routeResult">
+                        <div class="empty-state" style="padding: 30px;">
+                            <div class="empty-icon" style="font-size: 48px;">🗺️</div>
+                            <p>勾选客户后点击"生成路线"</p>
+                        </div>
+                    </div>
+                    
+                    <div id="routeActions" style="display: none; margin-top: 16px;">
+                        <button class="btn btn-secondary" onclick="copyRoute()" style="margin-bottom: 10px;">📋 复制拜访清单</button>
+                        <button class="btn btn-outline" onclick="clearSelection()" style="width: 100%;">🗑️ 清空选择重新选</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 浮动添加按钮 -->
+        <div class="fab" onclick="openAddModal()">+</div>
+        
+        <!-- 底部导航 -->
+        <div class="bottom-nav">
+            <div class="nav-item active" onclick="switchTab('customer')" id="navCustomer">
+                <span class="nav-icon">👥</span>
+                <span>客户管理</span>
+            </div>
+            <div class="nav-item" onclick="switchTab('route')" id="navRoute">
+                <span class="nav-icon">🗺️</span>
+                <span>路线规划</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 添加/编辑客户模态框 -->
+    <div id="customerModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-handle"></div>
+            <div class="modal-header">
+                <span class="modal-title" id="modalTitle">添加客户</span>
+                <div class="modal-close" onclick="closeModal()">✕</div>
+            </div>
+            <div class="modal-body">
+                <form id="customerForm">
+                    <input type="hidden" id="customerId">
+                    
+                    <div class="form-group">
+                        <label class="form-label">客户名称 *</label>
+                        <input type="text" class="form-input" id="customerName" required placeholder="请输入客户名称">
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">客户类型</label>
+                            <select class="form-select" id="customerType">
+                                <option value="商超">商超</option>
+                                <option value="便利店">便利店</option>
+                                <option value="专卖店">专卖店</option>
+                                <option value="电商">电商</option>
+                                <option value="团购">团购</option>
+                                <option value="其他">其他</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">客户等级</label>
+                            <select class="form-select" id="customerLevel">
+                                <option value="A">A级 - 重点</option>
+                                <option value="B">B级 - 普通</option>
+                                <option value="C">C级 - 潜在</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">详细地址 *</label>
+                        <input type="text" class="form-input" id="customerAddress" required placeholder="省市区+详细地址">
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">联系人</label>
+                            <input type="text" class="form-input" id="customerContact" placeholder="姓名">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">电话</label>
+                            <input type="tel" class="form-input" id="customerPhone" placeholder="手机号">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">主营品类</label>
+                        <select class="form-select" id="customerCategory">
+                            <option value="个护">个护</option>
+                            <option value="纸巾">纸巾</option>
+                            <option value="保健品">保健品</option>
+                            <option value="家居">家居</option>
+                            <option value="综合">综合</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">备注</label>
+                        <textarea class="form-textarea" id="customerNote" rows="2" placeholder="特殊需求、注意事项"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveCustomer()">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 数据存储
+        let customers = [];
+        let selectedCustomers = [];
+        let deferredPrompt;
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            renderCustomerList();
+            updateStats();
+            checkInstallPrompt();
+        });
+        
+        // Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('sw.js').catch(function(err) {
+                    console.log('SW registration failed:', err);
+                });
+            });
+        }
+        
+        // PWA 安装提示
+        window.addEventListener('beforeinstallprompt', function(e) {
+            e.preventDefault();
+            deferredPrompt = e;
+            setTimeout(function() {
+                if (localStorage.getItem('hideInstallBanner') !== 'true') {
+                    document.getElementById('installBanner').classList.add('show');
+                }
+            }, 3000);
+        });
+        
+        function checkInstallPrompt() {
+            if (localStorage.getItem('hideInstallBanner') === 'true') return;
+            if (deferredPrompt) {
+                document.getElementById('installBanner').classList.add('show');
+            }
+        }
+        
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then(function(choiceResult) {
+                    if (choiceResult.outcome === 'accepted') {
+                        hideInstallBanner();
+                    }
+                    deferredPrompt = null;
+                });
+            }
+        }
+        
+        function hideInstallBanner() {
+            document.getElementById('installBanner').classList.remove('show');
+            localStorage.setItem('hideInstallBanner', 'true');
+        }
+        
+        // 数据持久化
+        function saveData() {
+            localStorage.setItem('shengdan_customers_v2', JSON.stringify(customers));
+        }
+        
+        function loadData() {
+            const data = localStorage.getItem('shengdan_customers_v2');
+            if (data) {
+                customers = JSON.parse(data);
+            }
+        }
+        
+        // 标签切换
+        function switchTab(tab) {
+            document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
+            document.querySelectorAll('.customer-panel, .route-panel').forEach(function(p) { p.classList.remove('active'); });
+            
+            if (tab === 'customer') {
+                document.getElementById('navCustomer').classList.add('active');
+                document.getElementById('customerPanel').classList.add('active');
+            } else {
+                document.getElementById('navRoute').classList.add('active');
+                document.getElementById('routePanel').classList.add('active');
+            }
+        }
+        
+        // 渲染客户列表
+        function renderCustomerList() {
+            const list = document.getElementById('customerList');
+            const emptyState = document.getElementById('emptyState');
+            const searchValue = document.getElementById('searchInput').value.toLowerCase();
+            
+            let filtered = customers;
+            if (searchValue) {
+                filtered = customers.filter(function(c) {
+                    return c.name.toLowerCase().includes(searchValue) ||
+                           c.address.toLowerCase().includes(searchValue) ||
+                           (c.contact && c.contact.toLowerCase().includes(searchValue));
+                });
+            }
+            
+            if (filtered.length === 0) {
+                list.innerHTML = '';
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+            
+            list.innerHTML = filtered.map(function(customer) {
+                const isSelected = selectedCustomers.includes(customer.id);
+                const avatar = customer.name.charAt(0);
+                const levelClass = 'tag-' + customer.level.toLowerCase();
+                
+                return '<div class="customer-item' + (isSelected ? ' selected' : '') + '" onclick="toggleCustomer(\'' + customer.id + '\')">' +
+                    '<div class="checkbox' + (isSelected ? ' checked' : '') + '"></div>' +
+                    '<div class="customer-avatar">' + avatar + '</div>' +
+                    '<div class="customer-info">' +
+                        '<div class="customer-name">' + customer.name + ' <span class="tag ' + levelClass + '">' + customer.level + '级</span></div>' +
+                        '<div class="customer-meta">' +
+                            '<span>📍 ' + customer.address + '</span>' +
+                            (customer.contact ? '<span>👤 ' + customer.contact + '</span>' : '') +
+                            (customer.phone ? '<span>📞 ' + customer.phone + '</span>' : '') +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+            }).join('');
+        }
+        
+        // 筛选客户
+        function filterCustomers() {
+            renderCustomerList();
+        }
+        
+        // 选择/取消选择客户
+        function toggleCustomer(id) {
+            const event = window.event;
+            const target = event.currentTarget;
+            
+            // 检查是否点击了操作按钮区域
+            if (event.target.closest('.action-btns')) return;
+            
+            const index = selectedCustomers.indexOf(id);
+            if (index > -1) {
+                selectedCustomers.splice(index, 1);
+            } else {
+                selectedCustomers.push(id);
+            }
+            
+            renderCustomerList();
+            updateHeaderBadge();
+        }
+        
+        // 更新头部已选数量
+        function updateHeaderBadge() {
+            document.getElementById('headerBadge').textContent = '已选 ' + selectedCustomers.length + ' 家';
+        }
+        
+        // 清空选择
+        function clearSelection() {
+            selectedCustomers = [];
+            renderCustomerList();
+            updateHeaderBadge();
+            document.getElementById('routeResult').innerHTML = '<div class="empty-state" style="padding: 30px;"><div class="empty-icon" style="font-size: 48px;">🗺️</div><p>勾选客户后点击"生成路线"</p></div>';
+            document.getElementById('routeActions').style.display = 'none';
+        }
+        
+        // 生成路线
+        function generateRoute() {
+            const startPoint = document.getElementById('startPoint').value.trim();
+            
+            if (selectedCustomers.length === 0) {
+                alert('请先选择要拜访的客户（点击客户名称左侧圆圈勾选）');
+                return;
+            }
+            
+            if (!startPoint) {
+                alert('请输入出发地点');
+                return;
+            }
+            
+            const selected = selectedCustomers.map(function(id) {
+                return customers.find(function(c) { return c.id === id; });
+            });
+            
+            const sorted = simpleRouteOptimization(startPoint, selected);
+            
+            let html = '<div class="route-result">';
+            html += '<div class="route-step"><div class="route-num start">起</div><div class="route-info"><div class="route-name">起点 - ' + startPoint + '</div><div class="route-address">从这里出发</div></div></div>';
+            
+            sorted.forEach(function(customer, index) {
+                const navUrl = 'https://uri.amap.com/search?keyword=' + encodeURIComponent(customer.address);
+                html += '<div class="route-step">' +
+                    '<div class="route-num">' + (index + 1) + '</div>' +
+                    '<div class="route-info">' +
+                        '<div class="route-name">' + customer.name + ' <span class="tag tag-' + customer.level.toLowerCase() + '">' + customer.level + '级</span></div>' +
+                        '<div class="route-address">📍 ' + customer.address + '</div>' +
+                        (customer.contact ? '<div class="route-address">👤 ' + customer.contact + (customer.phone ? ' ' + customer.phone : '') + '</div>' : '') +
+                        (customer.note ? '<div style="font-size: 12px; color: var(--warning); margin-top: 4px;">📝 ' + customer.note + '</div>' : '') +
+                    '</div>' +
+                    '<a href="' + navUrl + '" target="_blank" class="route-nav-btn">导航</a>' +
+                '</div>';
+            });
+            
+            html += '<div class="route-step"><div class="route-num end">终</div><div class="route-info"><div class="route-name">拜访结束</div><div class="route-address">共 ' + sorted.length + ' 个客户，预计 ' + Math.round(sorted.length * 0.5 + 0.5) + ' 小时</div></div></div>';
+            html += '</div>';
+            
+            document.getElementById('routeResult').innerHTML = html;
+            document.getElementById('routeActions').style.display = 'block';
+        }
+        
+        // 简单路线优化算法
+        function simpleRouteOptimization(startPoint, customers) {
+            const result = [].concat(customers);
+            const regionOrder = ['南山', '福田', '罗湖', '宝安', '龙岗', '龙华', '光明', '坪山', '盐田', '广州', '东莞', '佛山', '珠海', '中山'];
+            
+            result.sort(function(a, b) {
+                const aRegion = regionOrder.findIndex(function(r) { return a.address.includes(r); });
+                const bRegion = regionOrder.findIndex(function(r) { return b.address.includes(r); });
+                
+                if (aRegion !== -1 && bRegion !== -1) return aRegion - bRegion;
+                if (aRegion !== -1) return -1;
+                if (bRegion !== -1) return 1;
+                return a.name.localeCompare(b.name);
+            });
+            
+            return result;
+        }
+        
+        // 复制路线
+        function copyRoute() {
+            const startPoint = document.getElementById('startPoint').value;
+            const steps = document.querySelectorAll('.route-step');
+            
+            let text = '拜访路线清单\n';
+            text += '出发地：' + startPoint + '\n\n';
+            
+            steps.forEach(function(step, index) {
+                const name = step.querySelector('.route-name');
+                const address = step.querySelector('.route-address');
+                if (name && address && !name.textContent.includes('起点') && !name.textContent.includes('结束')) {
+                    text += (index) + '. ' + name.textContent.split(' ')[0] + '\n   ' + address.textContent + '\n\n';
+                }
+            });
+            
+            navigator.clipboard.writeText(text).then(function() {
+                alert('拜访清单已复制！');
+            });
+        }
+        
+        // 打开添加模态框
+        function openAddModal() {
+            document.getElementById('modalTitle').textContent = '添加客户';
+            document.getElementById('customerForm').reset();
+            document.getElementById('customerId').value = '';
+            document.getElementById('customerModal').classList.add('show');
+        }
+        
+        // 编辑客户
+        function editCustomer(id) {
+            const customer = customers.find(function(c) { return c.id === id; });
+            if (!customer) return;
+            
+            document.getElementById('modalTitle').textContent = '编辑客户';
+            document.getElementById('customerId').value = customer.id;
+            document.getElementById('customerName').value = customer.name;
+            document.getElementById('customerType').value = customer.type;
+            document.getElementById('customerAddress').value = customer.address;
+            document.getElementById('customerContact').value = customer.contact || '';
+            document.getElementById('customerPhone').value = customer.phone || '';
+            document.getElementById('customerCategory').value = customer.category;
+            document.getElementById('customerLevel').value = customer.level;
+            document.getElementById('customerNote').value = customer.note || '';
+            
+            document.getElementById('customerModal').classList.add('show');
+        }
+        
+        // 关闭模态框
+        function closeModal() {
+            document.getElementById('customerModal').classList.remove('show');
+        }
+        
+        // 保存客户
+        function saveCustomer() {
+            const id = document.getElementById('customerId').value;
+            const name = document.getElementById('customerName').value.trim();
+            const address = document.getElementById('customerAddress').value.trim();
+            
+            if (!name || !address) {
+                alert('请填写必填项（客户名称、地址）');
+                return;
+            }
+            
+            const customerData = {
+                id: id || Date.now().toString(),
+                name: name,
+                type: document.getElementById('customerType').value,
+                address: address,
+                contact: document.getElementById('customerContact').value.trim(),
+                phone: document.getElementById('customerPhone').value.trim(),
+                category: document.getElementById('customerCategory').value,
+                level: document.getElementById('customerLevel').value,
+                note: document.getElementById('customerNote').value.trim()
+            };
+            
+            if (id) {
+                const index = customers.findIndex(function(c) { return c.id === id; });
+                if (index > -1) customers[index] = customerData;
+            } else {
+                customers.push(customerData);
+            }
+            
+            saveData();
+            closeModal();
+            renderCustomerList();
+            updateStats();
+        }
+        
+        // 删除客户
+        function deleteCustomer(id) {
+            if (!confirm('确定要删除这个客户吗？')) return;
+            
+            customers = customers.filter(function(c) { return c.id !== id; });
+            selectedCustomers = selectedCustomers.filter(function(sid) { return sid !== id; });
+            
+            saveData();
+            renderCustomerList();
+            updateHeaderBadge();
+            updateStats();
+        }
+        
+        // 更新统计
+        function updateStats() {
+            const total = customers.length;
+            const aCount = customers.filter(function(c) { return c.level === 'A'; }).length;
+            const bCount = customers.filter(function(c) { return c.level === 'B'; }).length;
+            const cCount = customers.filter(function(c) { return c.level === 'C'; }).length;
+            
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statA').textContent = aCount;
+            document.getElementById('statB').textContent = bCount;
+            document.getElementById('statC').textContent = cCount;
+            updateHeaderBadge();
+        }
+    </script>
+</body>
+</html>
